@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eiman Elsadig — Identity Card</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & CSS VARIABLES
+       Edit these variables to change the whole look of the card in one place.
+       ===================================================================== */
+    :root {
+      /* Real bank card dimensions (ISO/IEC 7810 ID-1) */
+      --card-width: 85.6mm;
+      --card-height: 54mm;
+      --card-radius: 3.18mm;
+
+      /* Colours: White, gold, and black accent */
+      --bg-page: #f0eee9;
+      --bg-card-base: #fdfbf7;
+      --color-gold-light: #e7c97a;
+      --color-gold: #c69c3d;
+      --color-gold-dark: #8c6a1f;
+      --color-accent: #141414;
+      --color-text-muted: #575248;
+      --color-edge-light: rgba(255, 255, 255, 0.9);
+      --color-edge-gold: rgba(198, 156, 61, 0.35);
+      --color-icon-inactive: #b8b2a6;
+
+      /* Typography (system fonts only — no external links) */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+
+      --size-name: 13pt;
+      --size-title: 7.2pt;
+      --size-org: 6.5pt;
+      --size-label: 5.5pt;
+      --size-value: 8.2pt;
+      --size-button: 14px;
+
+      /* Spacing & layout */
+      --card-padding-x: 4.5mm;
+      --card-padding-y: 4mm;
+      --photo-size: 20mm;
+      --photo-radius: 2.8mm;
+      --icon-size: 16px;
+      --tap-target: 44px;
+
+      /* Shadows & sheen */
+      --shadow-card:
+        0 18px 36px -12px rgba(20, 18, 14, 0.28),
+        0 6px 14px -4px rgba(20, 18, 14, 0.16),
+        inset 0 1px 0 var(--color-edge-light),
+        inset 0 0 0 0.3mm var(--color-edge-gold);
+      --sheen-x: 25%;
+      --sheen-y: 15%;
+    }
+
+    /* =====================================================================
+       2. BASE PAGE RESET & CENTERING
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 50% 35%, #faf8f4 0%, var(--bg-page) 100%);
+      color: var(--color-accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      min-height: 100vh;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Perspective container for the 3D tilt effect */
+    .stage {
+      perspective: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* =====================================================================
+       3. THE IDENTITY CARD
+       Sized to exactly 85.6mm x 54mm with a white & gold textured surface.
+       On narrow phones it scales gently so it stays completely readable.
+       ===================================================================== */
+    .id-card {
+      position: relative;
+      width: var(--card-width);
+      height: var(--card-height);
+      border-radius: var(--card-radius);
+      padding: var(--card-padding-y) var(--card-padding-x);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 38% 1fr;
+      gap: 3.5mm;
+      align-items: stretch;
+      box-shadow: var(--shadow-card);
+      transform-style: preserve-3d;
+      transform: rotateX(0deg) rotateY(0deg);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+
+      /* White & gold textured paper/foil background using pure CSS gradients */
+      background-color: var(--bg-card-base);
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(198, 156, 61, 0.045) 0px,
+          rgba(198, 156, 61, 0.045) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(20, 20, 20, 0.018) 0px,
+          rgba(20, 20, 20, 0.018) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        radial-gradient(
+          circle at 12% 10%,
+          rgba(231, 201, 122, 0.28) 0%,
+          transparent 45%
+        ),
+        radial-gradient(
+          circle at 92% 88%,
+          rgba(198, 156, 61, 0.22) 0%,
+          transparent 48%
+        ),
+        linear-gradient(
+          135deg,
+          #ffffff 0%,
+          #fbf8f1 50%,
+          #f3ecdc 100%
+        );
+    }
+
+    /* Gold foil top accent bar */
+    .id-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1.4mm;
+      background: linear-gradient(
+        90deg,
+        var(--color-gold-dark) 0%,
+        var(--color-gold-light) 35%,
+        var(--color-gold) 65%,
+        var(--color-gold-dark) 100%
+      );
+      z-index: 2;
+    }
+
+    /* Dynamic light sheen moving across the card surface */
+    .id-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--card-radius);
+      pointer-events: none;
+      background:
+        radial-gradient(
+          circle at var(--sheen-x) var(--sheen-y),
+          rgba(255, 255, 255, 0.55) 0%,
+          rgba(255, 255, 255, 0.14) 26%,
+          transparent 58%
+        ),
+        linear-gradient(
+          115deg,
+          transparent 20%,
+          rgba(255, 255, 255, 0.35) 45%,
+          transparent 65%
+        );
+      z-index: 3;
+    }
+
+    /* Scale up slightly on desktop screens if desired, while keeping print exact */
+    @media screen and (max-width: 360px) {
+      .id-card {
+        transform: scale(0.92);
+      }
+    }
+
+    /* =====================================================================
+       4. LEFT COLUMN: PHOTO, NAME, TITLE & ORGANISATION
+       ===================================================================== */
+    .card-left {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-top: 1.2mm;
+      border-right: 0.25mm solid rgba(198, 156, 61, 0.35);
+      padding-right: 3mm;
+    }
+
+    .photo-frame {
+      position: relative;
+      width: var(--photo-size);
+      height: var(--photo-size);
+      border-radius: var(--photo-radius);
+      overflow: hidden;
+      margin-bottom: 2.2mm;
+      border: 0.45mm solid var(--color-gold);
+      box-shadow: 0 2px 6px rgba(20, 18, 14, 0.14);
+      background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold-dark));
+      flex-shrink: 0;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    /* Fallback initials circle if the image fails to load */
+    .photo-fallback {
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1f1f1f, #000000);
+      color: var(--color-gold-light);
+      font-family: var(--font-serif);
+      font-size: 16pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .photo-frame.is-broken img {
+      display: none;
+    }
+
+    .photo-frame.is-broken .photo-fallback {
+      display: flex;
+    }
+
+    .full-name {
+      font-family: var(--font-serif);
+      font-size: var(--size-name);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--color-accent);
+      letter-spacing: -0.01em;
+      margin-bottom: 1.2mm;
+    }
+
+    .role-title {
+      font-size: var(--size-title);
+      font-weight: 600;
+      color: var(--color-gold-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+      margin-bottom: 0.6mm;
+    }
+
+    .organisation {
+      font-size: var(--size-org);
+      font-weight: 500;
+      color: var(--color-text-muted);
+      line-height: 1.2;
+    }
+
+    /* =====================================================================
+       5. RIGHT COLUMN: CONTACT DETAILS & SOCIAL ICONS
+       ===================================================================== */
+    .card-right {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 1.5mm;
+      padding-bottom: 0.2mm;
+      min-width: 0;
+    }
+
+    .details-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2.2mm;
+      list-style: none;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4mm;
+    }
+
+    .detail-label {
+      font-size: var(--size-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-gold-dark);
+    }
+
+    .detail-value,
+    .detail-link {
+      font-size: var(--size-value);
+      font-weight: 600;
+      color: var(--color-accent);
+      text-decoration: none;
+      line-height: 1.2;
+      word-break: break-word;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 3px;
+    }
+
+    .detail-link {
+      /* Generous invisible tap target on touch devices without breaking layout */
+      position: relative;
+      transition: color 0.15s ease;
+    }
+
+    .detail-link:hover {
+      color: var(--color-gold-dark);
+    }
+
+    .detail-link::after {
+      content: "";
+      position: absolute;
+      inset: -10px -6px;
+      min-width: var(--tap-target);
+      min-height: var(--tap-target);
+    }
+
+    /* Visible keyboard focus outline */
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--color-gold-dark);
+      outline-offset: 2px;
+    }
+
+    /* Social icons row */
+    .social-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 2.2mm;
+      padding-top: 1.5mm;
+      border-top: 0.2mm solid rgba(198, 156, 61, 0.28);
+    }
+
+    .social-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 6.5mm;
+      height: 6.5mm;
+      border-radius: 50%;
+      color: var(--color-accent);
+      background: rgba(198, 156, 61, 0.14);
+      text-decoration: none;
+      position: relative;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .social-icon svg {
+      width: 3.4mm;
+      height: 3.4mm;
+      fill: currentColor;
+      display: block;
+    }
+
+    a.social-icon:hover {
+      background: var(--color-accent);
+      color: var(--color-gold-light);
+      transform: translateY(-1px);
+    }
+
+    /* Ensure clickable social links have at least a 44x44px tap area */
+    a.social-icon::after {
+      content: "";
+      position: absolute;
+      width: var(--tap-target);
+      height: var(--tap-target);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Inactive (greyed out, not clickable) social icons */
+    .social-icon.is-disabled {
+      color: var(--color-icon-inactive);
+      background: rgba(0, 0, 0, 0.04);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* =====================================================================
+       6. PRINT BUTTON (HIDDEN WHEN PRINTING)
+       ===================================================================== */
+    .print-button {
+      font-family: var(--font-sans);
+      font-size: var(--size-button);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--color-gold-light);
+      background: var(--color-accent);
+      border: 1px solid var(--color-gold);
+      border-radius: 999px;
+      padding: 0 26px;
+      min-height: var(--tap-target);
+      min-width: 160px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .print-button:hover {
+      background: #242424;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.4);
+    }
+
+    .print-button:active {
+      transform: translateY(0);
+    }
+
+    .print-button svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* =====================================================================
+       7. REDUCED MOTION SUPPORT
+       ===================================================================== */
+    @media (prefers-reduced-motion: reduce) {
+      .id-card,
+      .print-button,
+      .social-icon,
+      .detail-link {
+        transition: none !important;
+      }
+
+      .id-card {
+        transform: none !important;
+      }
+    }
+
+    /* =====================================================================
+       8. PRINT STYLES — TRUE 85.6mm x 54mm CARD ONLY
+       ===================================================================== */
+    @page {
+      size: 85.6mm 54mm;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 85.6mm;
+        height: 54mm;
+        margin: 0;
+        padding: 0;
+        background: none !important;
+        display: block;
+      }
+
+      .stage {
+        width: 85.6mm;
+        height: 54mm;
+        display: block;
+        perspective: none;
+      }
+
+      .id-card {
+        width: 85.6mm !important;
+        height: 54mm !important;
+        box-shadow: none !important;
+        transform: none !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .id-card::after {
+        display: none;
+      }
+
+      .print-button {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================
+       IDENTITY CARD STAGE
+       Edit your personal details directly inside the markup below.
+       =================================================================== -->
+  <main class="stage">
+    <article class="id-card" id="identityCard" aria-label="Identity card for Eiman Elsadig">
+
+      <!-- Left side: Photo, Full Name, Title, Organisation -->
+      <section class="card-left">
+        <div class="photo-frame" id="photoFrame">
+          <!-- Your photo (using raw GitHub URL so it loads directly) -->
+          <img
+            src="https://raw.githubusercontent.com/misseima123-lang/ID-Card/main/My%20Photo.jpg"
+            alt="Portrait photo of Eiman Elsadig, English Teacher at ASTRA International School"
+            id="profilePhoto"
+          >
+          <!-- Initials shown automatically if the photo cannot load -->
+          <div class="photo-fallback" aria-hidden="true">EE</div>
+        </div>
+
+        <h1 class="full-name">Eiman Elsadig</h1>
+        <p class="role-title">English Teacher</p>
+        <p class="organisation">ASTRA International School</p>
+      </section>
+
+      <!-- Right side: Contact Information & Social Icons -->
+      <section class="card-right">
+        <ul class="details-list">
+          <li class="detail-item">
+            <span class="detail-label">Phone / WhatsApp</span>
+            <a
+              class="detail-link"
+              href="https://wa.me/966545744889"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Message Eiman Elsadig on WhatsApp at +966 54 574 4889"
+            >+966 54 574 4889</a>
+          </li>
+
+          <li class="detail-item">
+            <span class="detail-label">Email</span>
+            <a
+              class="detail-link"
+              href="mailto:misseima123@gmail.com"
+              aria-label="Send an email to misseima123@gmail.com"
+            >misseima123@gmail.com</a>
+          </li>
+
+          <li class="detail-item">
+            <span class="detail-label">Location</span>
+            <span class="detail-value">Tabuk, Saudi Arabia</span>
+          </li>
+        </ul>
+
+        <!-- Social Media Icons (Inline SVG)
+             To activate any icon later, change <span class="social-icon is-disabled">
+             to <a class="social-icon" href="YOUR_URL" target="_blank" rel="noopener noreferrer"> -->
+        <nav class="social-row" aria-label="Social media accounts">
+          <!-- CV / Resume (active link to interactive CV) -->
+          <a
+            class="social-icon"
+            href="interactive_cv.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View Interactive CV"
+            aria-label="Open Eiman Elsadig's interactive CV in a new tab"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 13h8v2H8v-2zm0 4h5v2H8v-2z"/>
+            </svg>
+          </a>
+
+          <!-- LinkedIn (inactive until a profile URL is provided) -->
+          <span class="social-icon is-disabled" title="LinkedIn not provided" aria-label="LinkedIn (not linked)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+            </svg>
+          </span>
+
+          <!-- Instagram (inactive) -->
+          <span class="social-icon is-disabled" title="Instagram not provided" aria-label="Instagram (not linked)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>
+            </svg>
+          </span>
+
+          <!-- Facebook (inactive) -->
+          <span class="social-icon is-disabled" title="Facebook not provided" aria-label="Facebook (not linked)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.04c-5.5 0-10 4.49-10 10.02 0 5 3.66 9.15 8.44 9.9v-7H7.9v-2.9h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.23.19 2.23.19v2.47h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33v7a10 10 0 0 0 8.44-9.9c0-5.53-4.5-10.02-10-10.02z"/>
+            </svg>
+          </span>
+
+          <!-- TikTok (inactive) -->
+          <span class="social-icon is-disabled" title="TikTok not provided" aria-label="TikTok (not linked)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M16.6 5.82s.51.5 0 0A4.278 4.278 0 0 1 15.54 3h-3.09v12.4a2.592 2.592 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"/>
+            </svg>
+          </span>
+        </nav>
+      </section>
+
+    </article>
+  </main>
+
+  <!-- Print button positioned under the card -->
+  <button type="button" class="print-button" id="printButton">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <polyline points="6 9 6 2 18 2 18 9"></polyline>
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+      <rect x="6" y="14" width="12" height="8"></rect>
+    </svg>
+    Print Card
+  </button>
+
+  <!-- ===================================================================
+       INTERACTIONS: IMAGE FALLBACK, SUBTLE 3D TILT, & PRINT ACTION
+       =================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      // 1. Photo fallback: if the image fails to load, show initials "EE"
+      var photo = document.getElementById("profilePhoto");
+      var photoFrame = document.getElementById("photoFrame");
+
+      function showFallback() {
+        photoFrame.classList.add("is-broken");
+      }
+
+      if (photo && photoFrame) {
+        photo.addEventListener("error", showFallback);
+        if (photo.complete && photo.naturalWidth === 0) {
+          showFallback();
+        }
+      }
+
+      // 2. Print button: prints only the card at its true 85.6mm x 54mm size
+      var printButton = document.getElementById("printButton");
+      if (printButton) {
+        printButton.addEventListener("click", function () {
+          window.print();
+        });
+      }
+
+      // 3. Subtle 3D tilt following the cursor (respects reduced motion)
+      var card = document.getElementById("identityCard");
+      var prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      var maxTilt = 5.5; // Maximum degrees of tilt (subtle & always readable)
+
+      if (card && !prefersReducedMotion.matches) {
+        card.addEventListener("mousemove", function (event) {
+          if (prefersReducedMotion.matches) return;
+
+          var rect = card.getBoundingClientRect();
+          var x = event.clientX - rect.left;
+          var y = event.clientY - rect.top;
+
+          var percentX = x / rect.width;
+          var percentY = y / rect.height;
+
+          var rotateY = (percentX - 0.5) * 2 * maxTilt;
+          var rotateX = (0.5 - percentY) * 2 * maxTilt;
+
+          card.style.transition = "transform 0.08s ease-out";
+          card.style.transform =
+            "rotateX(" + rotateX.toFixed(2) + "deg) rotateY(" + rotateY.toFixed(2) + "deg)";
+          card.style.setProperty("--sheen-x", (percentX * 100).toFixed(1) + "%");
+          card.style.setProperty("--sheen-y", (percentY * 100).toFixed(1) + "%");
+        });
+
+        card.addEventListener("mouseleave", function () {
+          card.style.transition = "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)";
+          card.style.transform = "rotateX(0deg) rotateY(0deg)";
+          card.style.setProperty("--sheen-x", "25%");
+          card.style.setProperty("--sheen-y", "15%");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
